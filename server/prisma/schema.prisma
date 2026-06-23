@@ -1,0 +1,37 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  COLLABORATOR
+  SUPERADMIN
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  username   String   @unique
+  password   String
+  role       Role     @default(USER)
+  isApproved Boolean  @default(true) // True for USER, will be set false for COLLABORATOR upon register until Admin approves
+  plants     Plant[]  // Plants uploaded by this user
+  createdAt  DateTime @default(now())
+}
+
+model Plant {
+  id          Int      @id @default(autoincrement())
+  name        String
+  photoUrl    String?
+  description String
+  category    String?
+  creatorId   Int
+  creator     User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
