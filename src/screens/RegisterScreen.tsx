@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import { Text, View, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { API_URL } from '../config/api';
-
-const { width } = Dimensions.get('window');
+import { API_URL, fetchWithTimeout } from '../config/api';
+import { useColorScheme } from 'nativewind';
 
 interface RegisterScreenProps {
   onRegisterSuccess: () => void;
   onNavigateToLogin: () => void;
+  onBack: () => void;
 }
 
-export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }: RegisterScreenProps) {
+export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin, onBack }: RegisterScreenProps) {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +27,6 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
   const [successMessage, setSuccessMessage] = useState('');
 
   const handleRegister = async () => {
-    // Validate inputs
     if (!username.trim() || !email.trim() || !password || !confirmPassword) {
       setErrorMessage('Semua field wajib diisi');
       return;
@@ -47,7 +48,7 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
 
     try {
       console.log('Attempting register to:', `${API_URL}/api/auth/register`);
-      const response = await fetch(`${API_URL}/api/auth/register`, {
+      const response = await fetchWithTimeout(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,7 +68,7 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
         // Success
         setSuccessMessage('Registrasi berhasil! Mengalihkan ke halaman masuk...');
         setTimeout(() => {
-          onRegisterSuccess(); // This will navigate back to login
+          onRegisterSuccess();
         }, 2000);
       }
     } catch (error) {
@@ -78,47 +79,58 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
     }
   };
 
+  const bgGradient: [string, string] = isDark ? ['#041c16', '#020f0b'] : ['#ffffff', '#f4fbf7'];
+  const primaryGradient: [string, string] = isDark ? ['#16a34a', '#22c55e'] : ['#15803d', '#16a34a'];
+
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-white dark:bg-[#041c16]">
       <LinearGradient
-        colors={['#0c0914', '#151124', '#0d0917']}
-        style={styles.gradient}
+        colors={bgGradient}
+        className="flex-1 justify-center px-[30px]"
       >
-        <View style={styles.header}>
-          <View style={styles.logoIcon}>
+        <TouchableOpacity 
+          onPress={onBack} 
+          className="absolute top-12 left-5 w-11 h-11 rounded-full bg-black/5 dark:bg-white/10 border border-zinc-200/50 dark:border-green-800/20 justify-center items-center z-10"
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={24} className="text-zinc-950 dark:text-white" />
+        </TouchableOpacity>
+
+        <View className="items-center mb-6">
+          <View className="w-16 h-16 rounded-[20px] overflow-hidden mb-[15px] shadow-lg shadow-emerald-500/30 elevation-8">
             <LinearGradient
-              colors={['#9d4edd', '#4a00e0']}
-              style={styles.logoGradient}
+              colors={primaryGradient}
+              className="flex-1 justify-center items-center"
             >
               <Ionicons name="person-add" size={24} color="#ffffff" />
             </LinearGradient>
           </View>
-          <Text style={styles.title}>Daftar Akun</Text>
-          <Text style={styles.subtitle}>Mulai petualangan Anda dengan masdan</Text>
+          <Text className="text-3xl font-extrabold text-zinc-950 dark:text-white">Daftar Akun</Text>
+          <Text className="text-sm mt-2 text-center text-zinc-500 dark:text-zinc-400">Mulai petualangan Anda dengan Belajar Tanaman</Text>
         </View>
 
-        <View style={styles.form}>
+        <View className="w-full">
           {errorMessage ? (
-            <View style={styles.errorContainer}>
+            <View className="flex-row items-center bg-red-500/10 border border-red-500/20 rounded-2xl p-3 mb-4">
               <Ionicons name="alert-circle-outline" size={18} color="#ff4757" />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text className="text-red-500 text-[13px] font-semibold ml-2 flex-1">{errorMessage}</Text>
             </View>
           ) : null}
 
           {successMessage ? (
-            <View style={styles.successContainer}>
+            <View className="flex-row items-center bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3 mb-4">
               <Ionicons name="checkmark-circle-outline" size={18} color="#2ed573" />
-              <Text style={styles.successText}>{successMessage}</Text>
+              <Text className="text-emerald-500 text-[13px] font-semibold ml-2 flex-1">{successMessage}</Text>
             </View>
           ) : null}
 
           {/* Username Input */}
-          <View style={styles.inputContainer}>
-            <Ionicons name="person-outline" size={20} color="#a0aec0" style={styles.inputIcon} />
+          <View className="flex-row items-center bg-zinc-100 dark:bg-[#0b2e25] border border-zinc-200/60 dark:border-emerald-800/15 rounded-2xl h-14 px-4 mb-3.5">
+            <Ionicons name="person-outline" size={20} className="text-zinc-400 dark:text-emerald-500/60 mr-3" />
             <TextInput
-              style={styles.input}
+              className="flex-1 text-zinc-900 dark:text-white text-[15px]"
               placeholder="Username"
-              placeholderTextColor="#4a5568"
+              placeholderTextColor={isDark ? '#047857' : '#a1a1aa'}
               value={username}
               onChangeText={(text) => {
                 setUsername(text);
@@ -130,12 +142,12 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
           </View>
 
           {/* Email Input */}
-          <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#a0aec0" style={styles.inputIcon} />
+          <View className="flex-row items-center bg-zinc-100 dark:bg-[#0b2e25] border border-zinc-200/60 dark:border-emerald-800/15 rounded-2xl h-14 px-4 mb-3.5">
+            <Ionicons name="mail-outline" size={20} className="text-zinc-400 dark:text-emerald-500/60 mr-3" />
             <TextInput
-              style={styles.input}
+              className="flex-1 text-zinc-900 dark:text-white text-[15px]"
               placeholder="Email"
-              placeholderTextColor="#4a5568"
+              placeholderTextColor={isDark ? '#047857' : '#a1a1aa'}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -148,12 +160,12 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
           </View>
 
           {/* Password Input */}
-          <View style={styles.inputContainer}>
-            <Ionicons name="key-outline" size={20} color="#a0aec0" style={styles.inputIcon} />
+          <View className="flex-row items-center bg-zinc-100 dark:bg-[#0b2e25] border border-zinc-200/60 dark:border-emerald-800/15 rounded-2xl h-14 px-4 mb-3.5">
+            <Ionicons name="key-outline" size={20} className="text-zinc-400 dark:text-emerald-500/60 mr-3" />
             <TextInput
-              style={styles.input}
+              className="flex-1 text-zinc-900 dark:text-white text-[15px]"
               placeholder="Password (Min. 6 Karakter)"
-              placeholderTextColor="#4a5568"
+              placeholderTextColor={isDark ? '#047857' : '#a1a1aa'}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
@@ -164,24 +176,24 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
               autoCorrect={false}
             />
             <TouchableOpacity 
-              style={styles.eyeIcon} 
+              className="p-1" 
               onPress={() => setShowPassword(!showPassword)}
             >
               <Ionicons 
                 name={showPassword ? "eye-off-outline" : "eye-outline"} 
                 size={20} 
-                color="#a0aec0" 
+                className="text-zinc-400 dark:text-emerald-500/60" 
               />
             </TouchableOpacity>
           </View>
 
           {/* Confirm Password Input */}
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#a0aec0" style={styles.inputIcon} />
+          <View className="flex-row items-center bg-zinc-100 dark:bg-[#0b2e25] border border-zinc-200/60 dark:border-emerald-800/15 rounded-2xl h-14 px-4 mb-5">
+            <Ionicons name="lock-closed-outline" size={20} className="text-zinc-400 dark:text-emerald-500/60 mr-3" />
             <TextInput
-              style={styles.input}
+              className="flex-1 text-zinc-900 dark:text-white text-[15px]"
               placeholder="Konfirmasi Password"
-              placeholderTextColor="#4a5568"
+              placeholderTextColor={isDark ? '#047857' : '#a1a1aa'}
               value={confirmPassword}
               onChangeText={(text) => {
                 setConfirmPassword(text);
@@ -192,43 +204,43 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
               autoCorrect={false}
             />
             <TouchableOpacity 
-              style={styles.eyeIcon} 
+              className="p-1" 
               onPress={() => setShowConfirmPassword(!showConfirmPassword)}
             >
               <Ionicons 
                 name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} 
                 size={20} 
-                color="#a0aec0" 
+                className="text-zinc-400 dark:text-emerald-500/60" 
               />
             </TouchableOpacity>
           </View>
 
           {/* Register Button */}
           <TouchableOpacity 
-            style={[styles.button, { marginTop: 15 }]} 
+            className="h-14 rounded-full overflow-hidden shadow-md shadow-emerald-500/30 elevation-8 mt-2" 
             onPress={handleRegister} 
             disabled={loading || !!successMessage}
             activeOpacity={0.8}
           >
             <LinearGradient
-              colors={['#9d4edd', '#7b2cbf']}
+              colors={primaryGradient}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.buttonGradient}
+              className="flex-1 justify-center items-center"
             >
               {loading ? (
                 <ActivityIndicator color="#ffffff" size="small" />
               ) : (
-                <Text style={styles.buttonText}>Daftar Sekarang</Text>
+                <Text className="text-white text-base font-bold tracking-wider">Daftar Sekarang</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>
 
           {/* Navigate to Login */}
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Sudah punya akun? </Text>
+          <View className="flex-row justify-center items-center mt-6">
+            <Text className="text-zinc-500 dark:text-zinc-400 text-sm">Sudah punya akun? </Text>
             <TouchableOpacity onPress={onNavigateToLogin} disabled={loading || !!successMessage}>
-              <Text style={styles.loginLinkText}>Masuk</Text>
+              <Text className="text-emerald-700 dark:text-emerald-400 text-sm font-bold">Masuk</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -236,141 +248,3 @@ export default function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }:
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  gradient: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 30,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  logoIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    overflow: 'hidden',
-    marginBottom: 15,
-    shadowColor: '#9d4edd',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-  logoGradient: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#a0aec0',
-    marginTop: 8,
-    textAlign: 'center',
-  },
-  form: {
-    width: '100%',
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 71, 87, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 71, 87, 0.2)',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 15,
-  },
-  errorText: {
-    color: '#ff4757',
-    fontSize: 13,
-    fontWeight: '600',
-    marginLeft: 8,
-    flex: 1,
-  },
-  successContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(46, 213, 115, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(46, 213, 115, 0.2)',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 15,
-  },
-  successText: {
-    color: '#2ed573',
-    fontSize: 13,
-    fontWeight: '600',
-    marginLeft: 8,
-    flex: 1,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#161226',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16,
-    height: 56,
-    paddingHorizontal: 16,
-    marginBottom: 14,
-  },
-  inputIcon: {
-    marginRight: 12,
-  },
-  input: {
-    flex: 1,
-    color: '#ffffff',
-    fontSize: 15,
-  },
-  eyeIcon: {
-    padding: 4,
-  },
-  button: {
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-    shadowColor: '#9d4edd',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  buttonGradient: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 25,
-  },
-  footerText: {
-    color: '#a0aec0',
-    fontSize: 14,
-  },
-  loginLinkText: {
-    color: '#c77dff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});

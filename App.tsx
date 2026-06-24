@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import IntroScreen from './src/screens/IntroScreen';
+import { useColorScheme } from 'nativewind';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
 
-type Screen = 'intro' | 'login' | 'register' | 'dashboard';
+type Screen = 'login' | 'register' | 'dashboard';
 
 interface UserProfile {
   id: number;
@@ -17,9 +17,11 @@ interface UserProfile {
 }
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('intro');
+  const [currentScreen, setCurrentScreen] = useState<Screen>('dashboard');
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   const handleLoginSuccess = (userToken: string, userProfile: UserProfile) => {
     setToken(userToken);
@@ -30,21 +32,17 @@ export default function App() {
   const handleLogout = () => {
     setToken(null);
     setUser(null);
-    setCurrentScreen('login');
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      
-      {currentScreen === 'intro' && (
-        <IntroScreen onFinish={() => setCurrentScreen('login')} />
-      )}
+    <View className="flex-1 bg-white dark:bg-[#041c16]">
+      <StatusBar style={isDark ? "light" : "dark"} />
       
       {currentScreen === 'login' && (
         <LoginScreen 
           onLoginSuccess={handleLoginSuccess} 
           onNavigateToRegister={() => setCurrentScreen('register')} 
+          onBack={() => setCurrentScreen('dashboard')}
         />
       )}
       
@@ -52,6 +50,7 @@ export default function App() {
         <RegisterScreen 
           onRegisterSuccess={() => setCurrentScreen('login')} 
           onNavigateToLogin={() => setCurrentScreen('login')} 
+          onBack={() => setCurrentScreen('dashboard')}
         />
       )}
       
@@ -60,15 +59,9 @@ export default function App() {
           user={user} 
           token={token}
           onLogout={handleLogout} 
+          onLoginPress={() => setCurrentScreen('login')}
         />
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0c0914',
-  },
-});
